@@ -29,6 +29,16 @@ app.post('/messages', async (req, res) => {
   res.json({ ok: true })
 })
 
+// 修改留言
+app.put('/messages/:id', async (req, res) => {
+  const { error } = await supabase
+    .from('messages')
+    .update({ text: req.body.text })
+    .eq('id', req.params.id)
+  if (error) return res.status(500).json({ error: error.message })
+  res.json({ ok: true })
+})
+
 // 删除留言
 app.delete('/messages/:id', async (req, res) => {
   const { error } = await supabase

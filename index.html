@@ -124,9 +124,10 @@
         const data = await res.json()
         const list = document.getElementById('list')
         list.innerHTML = data.map(m =>
-          `<div class="message">
+          `<div class="message" id="msg-${m.id}">
             <b>${m.name}</b>
-            <p>${m.text}</p>
+            <p id="text-${m.id}">${m.text}</p>
+            <button onclick="editMessage(${m.id}, '${m.text.replace(/'/g, "\\'")}')">编辑</button>
             <button class="delete-btn" onclick="deleteMessage(${m.id})">删除</button>
           </div>`
         ).join('')
@@ -139,6 +140,17 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, text })
+        })
+        loadMessages()
+      }
+
+      async function editMessage(id, oldText) {
+        const newText = prompt('修改留言内容：', oldText)
+        if (newText === null || newText === oldText) return
+        await fetch('/messages/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: newText })
         })
         loadMessages()
       }
