@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>留言板</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      body {
+        font-family: 微软雅黑, sans-serif;
+        max-width: 600px;
+        margin: 50px auto;
+        background-color: #f5f5f5;
+      }
+      input, textarea {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+      }
+      button {
+        background-color: #2c7be5;
+        color: white;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .message {
+        background: white;
+        padding: 15px;
+        margin: 10px 0;
+        border-radius: 6px;
+        border-left: 4px solid #2c7be5;
+      }
+      .delete-btn {
+        background-color: #e53e3e;
+        padding: 5px 12px;
+        margin-top: 8px;
+      }
+      .logout-btn {
+        background-color: #888;
+        padding: 6px 14px;
+        float: right;
+      }
+      #auth-section, #app-section { display: none; }
+    </style>
+  </head>
+  <body>
+
+    <!-- 登录/注册区域 -->
+    <div id="auth-section">
+      <h1>留言板</h1>
+      <input id="email" placeholder="邮箱" />
+      <input id="password" type="password" placeholder="密码" />
+      <button onclick="login()">登录</button>
+      <button onclick="register()" style="background:#52c41a; margin-left:10px">注册</button>
+      <p id="auth-msg" style="color:red"></p>
+    </div>
+
+    <!-- 登录后显示的区域 -->
+    <div id="app-section">
+      <h1>留言板 <button class="logout-btn" onclick="logout()">退出登录</button></h1>
+      <p id="user-info" style="color:#888"></p>
+
+      <input id="name" placeholder="你的名字" />
+      <textarea id="text" placeholder="写下留言..." rows="3"></textarea>
+      <button onclick="submitMessage()">发送留言</button>
+
+      <h2>所有留言</h2>
+      <div id="list"></div>
+    </div>
+
+    <script>
+      const sb = window.supabase.createClient(
+        'https://qqnnwjopqjujynkgsbxl.supabase.co',
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxbm53am9wcWp1anlua2dzYnhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5NTMyNDQsImV4cCI6MjA5MDUyOTI0NH0.PZM1fZrsUY_VPSktyHk8eaJI68diCxxt2uecqEP2mC8'
+      )
+
+      // 检查登录状态
+      async function checkUser() {
+        const { data: { user } } = await sb.auth.getUser()
+        if (user) {
+          document.getElementById('auth-section').style.display = 'none'
+          document.getElementById('app-section').style.display = 'block'
+          document.getElementById('user-info').textContent = '当前登录：' + user.email
+          loadMessages()
+        } else {
+          document.getElementById('auth-section').style.display = 'block'
+          document.getElementById('app-section').style.display = 'none'
+        }
+      }
+
+      async function register() {
+        const email = document.getElementById('email').value
+        const password = document.getElementById('password').value
+        const { error } = await sb.auth.signUp({ email, password })
+        if (error) {
+          document.getElementById('auth-msg').textContent = error.message
+        } else {
+          document.getElementById('auth-msg').style.color = 'green'
+          document.getElementById('auth-msg').textContent = '注册成功！请查收邮件验证后登录'
+        }
+      }
+
+      async function login() {
+        const email = document.getElementById('email').value
+        const password = document.getElementById('password').value
+        const { error } = await sb.auth.signInWithPassword({ email, password })
+        if (error) {
+          document.getElementById('auth-msg').textContent = '登录失败：' + error.message
+        } else {
+          checkUser()
+        }
+      }
+
+      async function logout() {
+        await sb.auth.signOut()
+        checkUser()
+      }
+
+      async function loadMessages() {
+        const res = await fetch('/messages')
+        const data = await res.json()
+        const list = document.getElementById('list')
+        list.innerHTML = data.map(m =>
+          `<div class="message">
+            <b>${m.name}</b>
+            <p>${m.text}</p>
+            <button class="delete-btn" onclick="deleteMessage(${m.id})">删除</button>
+          </div>`
+        ).join('')
+      }
+
+      async function submitMessage() {
+        const name = document.getElementById('name').value
+        const text = document.getElementById('text').value
+        await fetch('/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, text })
+        })
+        loadMessages()
+      }
+
+      async function deleteMessage(id) {
+        await fetch('/messages/' + id, { method: 'DELETE' })
+        loadMessages()
+      }
+
+      checkUser()
+    </script>
+  </body>
+</html>
